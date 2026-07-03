@@ -1,0 +1,1052 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Germx's Tale — Field of Battle</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=UnifrakturCook:wght@700&family=Oswald:wght@300;400;500;600;700&family=Spectral:ital,wght@0,400;0,500;0,600;1,400&display=swap');
+:root{
+  --bg:#15181c;--panel:#1d232a;--panel2:#262f38;--bone:#ddd7c9;--dim:#9aa2aa;--faint:#69727a;
+  --blood:#b23a2c;--blood-deep:#7e2a20;--blood-br:#d24a31;--steel:#8aa2b6;--steel-br:#c2d2e2;
+  --brass:#a8823f;--line:#36414b;--line2:#49565f;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%}
+body{font-family:'Spectral',Georgia,serif;color:var(--bone);
+  background:radial-gradient(130% 100% at 50% -20%,#20262d 0%,#161a1f 55%,#0d1013 100%);
+  display:flex;flex-direction:column;height:100vh;overflow:hidden}
+.bar{flex:0 0 auto;display:flex;flex-wrap:wrap;align-items:center;gap:7px 11px;padding:9px 14px;
+  border-bottom:1px solid var(--line);background:linear-gradient(#1b2127,#13171c);box-shadow:0 3px 12px rgba(0,0,0,.5)}
+.title{margin-right:2px;line-height:1}
+.title b{font-family:'UnifrakturCook',serif;font-size:24px;color:var(--bone);text-shadow:0 1px 0 #000}
+.title small{display:block;font-family:'Oswald',sans-serif;letter-spacing:.26em;text-transform:uppercase;color:var(--blood);font-size:9px;margin-top:1px}
+.grp{display:flex;align-items:center;gap:5px;padding:4px 7px;border:1px solid var(--line);border-radius:7px;background:rgba(255,255,255,.02)}
+.grp .lab{font-family:'Oswald',sans-serif;font-size:9px;letter-spacing:.13em;text-transform:uppercase;color:var(--faint)}
+button.opt{font-family:'Oswald',sans-serif;font-weight:500;font-size:11.5px;letter-spacing:.05em;text-transform:uppercase;cursor:pointer;
+  padding:6px 9px;border:1px solid var(--line2);border-radius:6px;background:#222a31;color:var(--bone);transition:all .12s;line-height:1;display:inline-flex;align-items:center;gap:5px}
+button.opt:hover{background:#2c3842;border-color:#5a6b78}
+button.opt.on{background:var(--blood-deep);border-color:var(--blood);color:#fbeeea}
+button.opt.steel.on{background:#2b3c4a;border-color:var(--steel)}
+button.opt.go{background:linear-gradient(#9b3526,#7c2a1d);border-color:#c1432f;color:#ffeee9;font-weight:600;letter-spacing:.09em;padding:7px 13px}
+button.opt.go:hover{background:linear-gradient(#b23e2c,#8c2f20)}
+button.opt.ghost{background:transparent;border-color:var(--line2);color:var(--dim)}
+button.opt.ter.on{background:#2f3a28;border-color:#6f8a52;color:#e7f0da}
+.swatch{width:15px;height:15px;border-radius:50%;border:1.5px solid rgba(0,0,0,.5);cursor:pointer;transition:transform .1s}
+.swatch:hover{transform:scale(1.15)}
+.swatch.on{outline:2px solid var(--steel-br);outline-offset:1px}
+.chk{display:flex;align-items:center;gap:5px;font-family:'Oswald',sans-serif;font-size:10.5px;letter-spacing:.04em;text-transform:uppercase;color:var(--dim);cursor:pointer;user-select:none}
+.chk input{accent-color:var(--blood);width:14px;height:14px}
+.grp input.num{width:80px;background:#151b21;border:1px solid var(--line2);border-radius:6px;color:var(--bone);font-family:'Oswald',sans-serif;font-size:12.5px;padding:5px 7px;-moz-appearance:textfield}
+.grp input.num::-webkit-outer-spin-button,.grp input.num::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.spacer{flex:1 1 auto}
+.hint{font-family:'Spectral',serif;font-style:italic;color:var(--faint);font-size:12.5px}
+
+.stage-wrap{flex:1 1 auto;position:relative;padding:12px;min-height:0}
+.frame{position:absolute;inset:12px;border:1px solid var(--line2);border-radius:5px;
+  box-shadow:0 0 0 4px #0d1013,0 14px 40px rgba(0,0,0,.6),inset 0 0 90px rgba(0,0,0,.55);overflow:hidden;background:#39402e}
+svg#field{width:100%;height:100%;display:block;touch-action:none;cursor:crosshair}
+.unit{cursor:grab}
+.unit .ring-sel{opacity:0}
+.unit.sel .ring-sel{opacity:1}
+.unit.hit{animation:hit .45s}
+@keyframes hit{0%,100%{filter:none}40%{filter:drop-shadow(0 0 6px var(--blood-br)) brightness(1.3)}}
+.unit.dying{transition:opacity .7s,transform .7s;opacity:0;transform:scale(.4)}
+.ter{cursor:grab}
+.ter .ring-sel{opacity:0}
+.ter.sel .ring-sel{opacity:1}
+.count{font-family:'Oswald',sans-serif;font-size:9.5px;font-weight:600;fill:#0c0f12;paint-order:stroke;stroke:#d8d2c4;stroke-width:2.4px;stroke-linejoin:round;text-anchor:middle;pointer-events:none}
+
+.totals{position:absolute;top:12px;left:50%;transform:translateX(-50%);display:flex;gap:10px;z-index:5;pointer-events:none}
+.pill{display:flex;align-items:center;gap:9px;background:rgba(13,16,19,.86);border:1px solid var(--line2);border-radius:8px;padding:6px 13px;
+  font-family:'Oswald',sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.5);white-space:nowrap}
+.pill .nm{font-size:10px;letter-spacing:.13em;text-transform:uppercase;color:var(--dim)}
+.pill .men{font-size:15px;font-weight:600;color:var(--bone)}
+.pill .men small{font-size:9px;color:var(--faint);letter-spacing:.1em}
+.pill .fell{font-size:11px;color:var(--blood-br);font-weight:500}
+.pill i{width:11px;height:11px;border-radius:50%;display:inline-block;border:1.5px solid rgba(0,0,0,.5)}
+
+.panel{position:absolute;background:rgba(22,27,32,.96);border:1px solid var(--line2);border-radius:9px;box-shadow:0 10px 30px rgba(0,0,0,.6);z-index:8}
+.phead{display:flex;align-items:center;gap:8px;padding:7px 10px;border-bottom:1px solid var(--line);cursor:move;
+  font-family:'Oswald',sans-serif;font-size:11px;letter-spacing:.11em;text-transform:uppercase;color:var(--steel);user-select:none}
+.phead .grip{color:var(--faint)}
+.phead .x{margin-left:auto;cursor:pointer;color:var(--faint);font-size:15px;line-height:1}
+.phead .x:hover{color:var(--blood-br)}
+.selpanel{width:196px;display:none;top:70px;left:12px}
+.selpanel.show{display:block}
+.pbody{padding:9px 11px}
+.selmeta{font-family:'Spectral',serif;font-style:italic;font-size:13px;color:var(--dim);margin-bottom:8px}
+.selrow{display:flex;gap:6px;align-items:center;margin-top:6px}
+.mini{font-family:'Oswald',sans-serif;font-size:11px;letter-spacing:.04em;text-transform:uppercase;cursor:pointer;padding:6px 8px;border:1px solid var(--line2);border-radius:6px;background:#222a31;color:var(--bone);flex:1;text-align:center}
+.mini:hover{background:#2c3842}
+.mini.danger{color:#f0b3aa;border-color:#6a3027}
+.mini.danger:hover{background:#3a221e}
+.cnt{font-family:'Oswald',sans-serif;font-weight:600;min-width:46px;text-align:center;color:var(--bone)}
+
+/* battle control + phase */
+.bctl{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);display:none;align-items:center;gap:7px;z-index:9;
+  background:rgba(13,16,19,.92);border:1px solid var(--line2);border-radius:10px;padding:7px 11px;box-shadow:0 6px 20px rgba(0,0,0,.6)}
+.bctl.show{display:flex}
+.bctl .sp{font-family:'Oswald',sans-serif;font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:var(--faint);margin:0 2px}
+.phaseind{position:absolute;top:64px;left:50%;transform:translateX(-50%);display:none;z-index:6;
+  font-family:'Oswald',sans-serif;font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--brass);
+  background:rgba(13,16,19,.8);border:1px solid var(--line);border-radius:14px;padding:3px 14px}
+.phaseind.show{display:block}
+
+.logpanel{width:300px;max-width:46vw;left:auto;right:16px;bottom:74px;display:none}
+.logpanel.show{display:block}
+.logbody{padding:8px 10px;max-height:30vh;overflow-y:auto;font-family:'Spectral',serif;font-size:13px;line-height:1.42}
+.logbody .ln{padding:4px 0;border-bottom:1px solid rgba(255,255,255,.05);color:var(--bone)}
+.logbody .ln .rd{font-family:'Oswald',sans-serif;font-size:9px;letter-spacing:.13em;text-transform:uppercase;color:var(--faint);display:block}
+.logbody .ln.r{color:#e7b6ad}
+.logbody .ln.s{color:var(--steel-br)}
+.logbody .ln.re{color:var(--brass)}
+
+.legend{position:absolute;left:16px;bottom:16px;background:rgba(13,16,19,.82);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-family:'Spectral',serif;font-size:12px;color:var(--bone);box-shadow:0 4px 14px rgba(0,0,0,.5);max-width:226px}
+.legend b{font-family:'Oswald',sans-serif;font-size:9px;letter-spacing:.11em;text-transform:uppercase;color:var(--faint);display:block;margin-bottom:5px}
+.legend .row{display:flex;align-items:center;gap:8px;margin:3px 0}
+
+.veil{position:absolute;inset:0;background:rgba(8,10,12,.74);display:none;align-items:center;justify-content:center;z-index:20;backdrop-filter:blur(2px)}
+.veil.show{display:flex}
+.verdict{text-align:center;max-width:560px;padding:26px 30px;border:1px solid var(--line2);border-radius:12px;background:linear-gradient(#1c2128,#14181d);box-shadow:0 18px 50px rgba(0,0,0,.7)}
+.verdict h1{font-family:'UnifrakturCook',serif;font-size:46px;margin:0 0 4px;color:var(--bone);text-shadow:0 2px 0 #000}
+.verdict h1.win{color:#d8c98a}
+.verdict h1.lose{color:var(--blood-br)}
+.verdict p{font-family:'Spectral',serif;font-style:italic;color:var(--dim);margin:0 0 16px;font-size:16px}
+.tally{display:flex;justify-content:center;gap:14px 20px;flex-wrap:wrap;margin:14px 0 20px;font-family:'Oswald',sans-serif}
+.tally div{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--dim)}
+.tally b{display:block;font-size:26px;color:var(--blood-br);margin-top:3px}
+.vwhy{font-family:'Spectral',serif;font-size:13.5px;line-height:1.55;color:var(--bone);text-align:left;background:rgba(255,255,255,.03);border:1px solid var(--line);border-radius:8px;padding:10px 13px;margin:4px 0 16px;max-height:30vh;overflow-y:auto}
+.vwhy b{color:var(--brass)}
+.vwhy .adv{color:#d8c98a;font-style:italic;display:block;margin-top:8px}
+.vwhy div{margin:3px 0}
+.verdict .acts{display:flex;gap:10px;justify-content:center}
+@media (max-width:860px){.title small{display:none}.legend{display:none}.hint{display:none}.title b{font-size:20px}.selpanel{position:fixed;left:8px;right:8px;bottom:8px;top:auto;width:auto;z-index:40}.logpanel{position:fixed;left:8px;right:8px;bottom:66px;top:auto;width:auto;max-width:none;z-index:39}}
+.toast{position:fixed;top:16%;left:50%;transform:translateX(-50%);background:rgba(13,16,19,.96);border:1px solid var(--line2);border-radius:8px;padding:9px 15px;font-family:'Oswald',sans-serif;font-size:12px;letter-spacing:.05em;color:var(--bone);z-index:60;opacity:0;transition:opacity .18s;pointer-events:none;text-align:center;max-width:80vw}
+.toast.show{opacity:1}
+@media (max-width:860px){
+  .grp{max-width:100%;overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  .grp::-webkit-scrollbar{display:none}
+  .grp .opt,.grp .chk{flex:0 0 auto;white-space:nowrap}
+  .totals{left:8px;right:8px;transform:none;flex-wrap:wrap;justify-content:center;gap:6px}
+  .pill{padding:5px 9px;gap:7px}
+}
+</style>
+</head>
+<body>
+<div class="bar">
+  <div class="title"><b>Germx's Tale</b><small>Field of Battle · A.D. 1200</small></div>
+  <div class="grp"><span class="lab">Side</span>
+    <button class="opt on" id="sideA">Your host</button>
+    <button class="opt steel" id="sideB">The enemy</button></div>
+  <div class="grp" id="colorGrp" style="display:none"><span class="lab">Your colour</span></div>
+  <div class="grp"><span class="lab">Unit</span>
+    <button class="opt on" data-tool="inf">Infantry</button>
+    <button class="opt" data-tool="levy">Levy</button>
+    <button class="opt" data-tool="militia">Trained levy</button>
+    <button class="opt" data-tool="lcav">Light cav</button>
+    <button class="opt" data-tool="hcav">Heavy cav</button>
+    <button class="opt" data-tool="arc">Archers</button>
+    <button class="opt" data-tool="kni">Knights</button>
+    <button class="opt" data-tool="cro">Crossbow</button>
+    <button class="opt" data-tool="sie">Siege</button>
+    <button class="opt" data-tool="you">You ★</button></div>
+  <div class="grp"><span class="lab">Terrain</span>
+    <button class="opt ter" data-tool="hill">Hill</button>
+    <button class="opt ter" data-tool="woods">Woods</button>
+    <button class="opt ter" data-tool="marsh">Marsh</button>
+    <button class="opt ter" data-tool="wall">Wall</button></div>
+  <div class="grp"><span class="lab">Form</span>
+    <button class="opt" data-form="line">Line</button>
+    <button class="opt" data-form="wedge">Wedge</button>
+    <button class="opt" data-form="column">Column</button>
+    <button class="opt" data-form="square">Square</button></div>
+  <div class="grp"><span class="lab">Reinforce</span>
+    <label class="chk"><input type="checkbox" id="reA">Allies</label>
+    <label class="chk"><input type="checkbox" id="reB">Enemy</label></div>
+  <div class="grp"><span class="lab">Muster</span>
+    <label class="chk">Yours <input class="num" id="capA" type="number" inputmode="numeric" min="1" max="1000000" value="1000"></label>
+    <label class="chk">Enemy <input class="num" id="capB" type="number" inputmode="numeric" min="1" max="1000000" value="1000"></label></div>
+  <div class="grp"><span class="lab">Pace</span>
+    <button class="opt on" id="modeAuto">Auto</button>
+    <button class="opt" id="modeManual">Manual</button>
+    <button class="opt" data-speed="slow">Slow</button>
+    <button class="opt on" data-speed="norm">Normal</button>
+    <button class="opt" data-speed="fast">Fast</button></div>
+  <div class="grp">
+    <button class="opt go" id="beginBtn">⚔ Begin battle</button>
+    <button class="opt ghost" id="resetBtn">Reset</button>
+    <button class="opt ghost" id="clearAll">Clear</button>
+    <button class="opt ghost" id="logBtn">📜 Log</button></div>
+  <div class="spacer"></div>
+  <div class="hint">Tap to place · drag to move · tap a piece to command it.</div>
+</div>
+
+<div class="stage-wrap">
+  <div class="frame">
+    <svg id="field" viewBox="0 0 1000 660" preserveAspectRatio="xMidYMid meet"></svg>
+
+    <div class="totals">
+      <span class="pill"><i id="dotA"></i><span><span class="nm">Your host</span><span class="men"><b id="menA">0</b> <small>MEN</small> · <span class="fell">✝︎ <span id="felA">0</span></span> · <span class="fell">⚑︎ <span id="fldA">0</span></span> · <span class="fell">⛓︎ <span id="cptA">0</span></span></span></span></span>
+      <span class="pill"><i id="dotB"></i><span><span class="nm">The enemy</span><span class="men"><b id="menB">0</b> <small>MEN</small> · <span class="fell">✝︎ <span id="felB">0</span></span> · <span class="fell">⚑︎ <span id="fldB">0</span></span> · <span class="fell">⛓︎ <span id="cptB">0</span></span></span></span></span>
+    </div>
+
+    <div class="phaseind" id="phaseind">Deploy your host</div>
+
+    <div class="toast" id="toast"></div>
+
+    <div class="panel selpanel" id="selpanel">
+      <div class="phead" id="selHead"><span class="grip">⠿</span><span id="selTitle">Unit</span><span class="x" id="selClose">×</span></div>
+      <div class="pbody">
+        <div class="selmeta" id="selMeta"></div>
+        <div class="selmeta" id="selStats" style="margin-top:2px;color:var(--brass)"></div>
+        <div class="selrow" id="rowCount"><button class="mini" id="cntMinus">−25</button><span class="cnt"><span id="cntVal">100</span></span><button class="mini" id="cntPlus">+25</button></div>
+        <div class="selrow" id="rowTurn"><button class="mini" id="rotL">⟲ Turn</button><button class="mini" id="rotR">Turn ⟳</button></div>
+        <div class="selrow" id="rowSize"><button class="mini" id="szMinus">− smaller</button><button class="mini" id="szPlus">larger +</button></div>
+        <div class="selrow" id="rowAnchor"><button class="mini" id="anchorBtn">⚑ Stand here</button></div>
+        <div class="selrow"><button class="mini danger" id="delUnit">Remove</button></div>
+      </div>
+    </div>
+
+    <div class="bctl" id="bctl">
+      <button class="opt" id="btnPause">⏸ Pause</button>
+      <button class="opt" id="btnNext">▶ Next round</button>
+      <span class="sp">Speed</span>
+      <button class="opt" data-bspeed="slow">Slow</button>
+      <button class="opt on" data-bspeed="norm">Normal</button>
+      <button class="opt" data-bspeed="fast">Fast</button>
+    </div>
+
+    <div class="panel logpanel" id="logpanel">
+      <div class="phead" id="logHead"><span class="grip">⠿</span><span>Chronicle of the battle</span><span class="x" id="logClose">×</span></div>
+      <div class="logbody" id="logbody"></div>
+    </div>
+
+    <div class="legend">
+      <b>Order of battle</b>
+      <div class="row"><svg width="26" height="26" viewBox="-16 -16 32 32" id="lg-inf"></svg> Infantry — the shield wall</div>
+      <div class="row"><svg width="26" height="26" viewBox="-16 -16 32 32" id="lg-levy"></svg> Levy — peasants, weak & brittle</div>
+      <div class="row"><svg width="26" height="26" viewBox="-16 -16 32 32" id="lg-militia"></svg> Trained levy — drilled, steadier</div>
+      <div class="row"><svg width="26" height="26" viewBox="-18 -18 36 36" id="lg-lcav"></svg> Light cavalry — fast, one horse</div>
+      <div class="row"><svg width="26" height="26" viewBox="-18 -18 36 36" id="lg-hcav"></svg> Heavy cavalry — shock, two horses</div>
+      <div class="row"><svg width="26" height="26" viewBox="-16 -16 32 32" id="lg-arc"></svg> Archers — the volley</div>
+      <div class="row"><svg width="26" height="26" viewBox="-16 -16 32 32" id="lg-kni"></svg> Knights — heavy & elite</div>
+      <div class="row"><svg width="26" height="26" viewBox="-16 -16 32 32" id="lg-cro"></svg> Crossbowmen — heavy bolts</div>
+      <div class="row"><svg width="26" height="26" viewBox="-18 -18 36 36" id="lg-sie"></svg> Siege — bombards the foe</div>
+      <div class="row"><svg width="26" height="26" viewBox="-16 -16 32 32" id="lg-you"></svg> ★ — where you stand</div>
+    </div>
+
+    <div class="veil" id="decision">
+      <div class="verdict">
+        <h1 id="dTitle" class="lose">The line is breaking</h1>
+        <p>Your host is being cut down around you. Do you fight on, or yield and pray they take you alive?</p>
+        <div class="acts"><button class="opt go" id="dFight">⚔ Fight on</button><button class="opt" id="dBreak">⚑ Break out</button><button class="opt ghost" id="dYield">Sound surrender</button></div>
+      </div>
+    </div>
+
+    <div class="veil" id="veil">
+      <div class="verdict">
+        <h1 id="vTitle">Victory</h1>
+        <p id="vText"></p>
+        <div class="tally"><div>Your fallen<b id="vFelA">0</b></div><div>Your fled<b id="vFldA">0</b></div><div>Your taken<b id="vCapA">0</b></div><div>Enemy fallen<b id="vFelB">0</b></div><div>Enemy fled<b id="vFldB">0</b></div><div>Enemy taken<b id="vCapB">0</b></div></div>
+        <div class="vwhy" id="vWhy"></div>
+        <div class="acts"><button class="opt go" id="vRefight">⚔ Fight again</button><button class="opt ghost" id="vPlan">Plan again</button></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+window.onerror=function(m,src,l){try{var d=document.getElementById('errband');if(!d){d=document.createElement('div');d.id='errband';d.style.cssText='position:fixed;top:0;left:0;right:0;z-index:9999;background:#7c1f14;color:#ffe9e2;font:13px -apple-system,Segoe UI,Arial;padding:8px 12px;';document.body.appendChild(d);}d.textContent='\u26a0 '+m+' (line '+l+')';}catch(_){}return false;};
+
+const SVGNS="http://www.w3.org/2000/svg";
+const FIELD=document.getElementById('field');
+const W=1000,H=660,MX=40,MTOP=70,MBOT=44;
+function el(t,a,p){const e=document.createElementNS(SVGNS,t);for(const k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e;}
+const rand=(a,b)=>a+Math.random()*(b-a);
+const cx_=v=>Math.max(MX,Math.min(W-MX,v)), cy_=v=>Math.max(MTOP,Math.min(H-MBOT,v));
+function svgPoint(cx,cy){const m=FIELD.getScreenCTM().inverse();const p=FIELD.createSVGPoint();p.x=cx;p.y=cy;return p.matrixTransform(m);}
+
+/* layers built in init (paint order: base terrain -> user terrain -> units) */
+let baseLayer,terLayer,unitsLayer;
+
+/* ---------- terrain (grim base field) ---------- */
+function buildBaseTerrain(){
+  el('rect',{x:0,y:0,width:W,height:H,fill:'#39402e'},baseLayer);
+  const g=el('g',{opacity:'0.5'},baseLayer);
+  for(let i=0;i<W;i+=46) el('rect',{x:i,y:0,width:23,height:H,fill:'#333a28'},g);
+  const mud=el('g',{opacity:'0.5'},baseLayer);
+  for(let i=0;i<12;i++){el('ellipse',{cx:rand(60,940),cy:rand(60,600),rx:rand(22,52),ry:rand(13,28),fill:i%2?'#2c3124':'#41402f'},mud);}
+  el('line',{x1:30,y1:H/2,x2:W-30,y2:H/2,stroke:'#11140d','stroke-dasharray':'2 9','stroke-width':'1.2',opacity:'0.35'},baseLayer);
+  // a rutted cart track winding across the field
+  const ry=rand(150,H-150);
+  const trk='M-10,'+(ry+rand(-30,30)).toFixed(0)+' C '+(W*0.25).toFixed(0)+','+(ry+rand(-70,70)).toFixed(0)+' '+(W*0.55).toFixed(0)+','+(ry+rand(-70,70)).toFixed(0)+' '+(W+10)+','+(ry+rand(-40,40)).toFixed(0);
+  el('path',{d:trk,fill:'none',stroke:'#4a4433','stroke-width':'15',opacity:'0.45','stroke-linecap':'round'},baseLayer);
+  el('path',{d:trk,fill:'none',stroke:'#39352a','stroke-width':'2','stroke-dasharray':'14 10',opacity:'0.5',transform:'translate(0,-3.5)'},baseLayer);
+  el('path',{d:trk,fill:'none',stroke:'#39352a','stroke-width':'2','stroke-dasharray':'14 10',opacity:'0.5',transform:'translate(0,3.5)'},baseLayer);
+  // a still pond
+  const px=rand(90,W-90),py=Math.random()<0.5?rand(70,170):rand(H-170,H-70);
+  el('ellipse',{cx:px,cy:py,rx:rand(30,48),ry:rand(16,24),fill:'#39454a',stroke:'#2c363a','stroke-width':'2',opacity:'0.85'},baseLayer);
+  el('ellipse',{cx:px-8,cy:py-5,rx:12,ry:4,fill:'#4a585e',opacity:'0.5'},baseLayer);
+  // rock clusters
+  for(let c=0;c<3;c++){const gx=rand(50,W-50),gy=rand(50,H-50);const rk=el('g',{opacity:'0.8'},baseLayer);
+    const nn=3+Math.floor(Math.random()*3);
+    for(let r=0;r<nn;r++)el('ellipse',{cx:gx+rand(-16,16),cy:gy+rand(-9,9),rx:rand(3,8),ry:rand(2.5,5),fill:'#5c6157',stroke:'#3d4139','stroke-width':'1'},rk);}
+  // tussocks & low scrub
+  for(let t=0;t<14;t++){el('circle',{cx:rand(30,W-30),cy:rand(30,H-30),r:rand(3.5,8),fill:t%3?'#2e3a22':'#44502f',opacity:'0.5'},baseLayer);}
+  // an old hedgerow fragment
+  const hx=rand(120,W-300),hy=rand(90,H-90);const hg=el('g',{opacity:'0.7'},baseLayer);
+  const hn=5+Math.floor(Math.random()*4);
+  for(let i2=0;i2<hn;i2++)el('circle',{cx:hx+i2*20+rand(-4,4),cy:hy+rand(-4,4),r:rand(6,10),fill:'#26301c',stroke:'#1b2313','stroke-width':'1'},hg);
+}
+
+/* ---------- unit glyphs ---------- */
+const GC='#efe7d4',GO='#14110b',STEEL='#cdd6df',STEEL2='#eef3f8';
+function glyph(type,color){
+  let s='';
+  if(type==='you'){
+    s+='<circle r="15" fill="#1b1c14" stroke="#c8a24a" stroke-width="2.2"/>';
+    s+='<path d="M0,-11 L2.6,-3.5 L10.5,-3.5 L4,1.3 L6.4,9 L0,4.2 L-6.4,9 L-4,1.3 L-10.5,-3.5 L-2.6,-3.5 Z" fill="#e8c46a" stroke="#7a5a1e" stroke-width="0.6"/>';
+    return s;
+  }
+  if(type==='lcav'||type==='hcav'){
+    var HP='M-3.6,2.6 L-3.6,-0.4 C-3.6,-1.6 -2.8,-2.4 -1.4,-2.6 L-0.6,-4.4 C-0.3,-5 0.6,-4.8 0.5,-4 L0.4,-2.7 C1.9,-2.4 3,-1.2 3,0.5 L3,2.6 L2,2.6 L2,0.8 L1,0.8 L1,2.6 L0,2.6 L0,0.7 L-1,0.7 L-1,2.6 L-2,2.6 L-2,0.5 L-2.6,0.5 L-2.6,2.6 Z';
+    if(type==='hcav'){
+      s+='<path d="M0,-17 L15,13 L-15,13 Z" fill="'+color+'" stroke="'+GO+'" stroke-width="3.1" stroke-linejoin="round"/>';
+      s+='<path transform="translate(-4.6,4) scale(1.32)" fill="'+GC+'" d="'+HP+'"/>';
+      s+='<path transform="translate(4.6,4) scale(1.32)" fill="'+GC+'" d="'+HP+'"/>';
+    }else{
+      s+='<path d="M0,-17 L15,13 L-15,13 Z" fill="'+color+'" stroke="'+GO+'" stroke-width="1.5" stroke-linejoin="round"/>';
+      s+='<path transform="translate(0,3) scale(1.7)" fill="'+GC+'" d="'+HP+'"/>';
+    }
+    return s;
+  }
+  if(type==='sie'){
+    s+='<path d="M-13,12 L0,-7 L13,12" fill="none" stroke="'+color+'" stroke-width="2.4" stroke-linejoin="round"/>';
+    s+='<line x1="0" y1="-7" x2="11" y2="-15" stroke="'+GC+'" stroke-width="2.2" stroke-linecap="round"/>';
+    s+='<circle cx="-6" cy="3" r="3.2" fill="'+GC+'"/>';
+    s+='<circle cx="12" cy="-16" r="2.4" fill="'+GO+'" stroke="'+GC+'" stroke-width="1"/>';
+    return s;
+  }
+  s+='<circle r="16" fill="'+color+'" stroke="'+GO+'" stroke-width="2"/>';
+  s+='<circle r="16" fill="none" stroke="rgba(255,255,255,.18)" stroke-width="1"/>';
+  if(type==='inf'){
+    s+='<line x1="0" y1="10" x2="0" y2="-7" stroke="'+GC+'" stroke-width="2.6" stroke-linecap="round"/>';
+    s+='<path d="M0,-13 L3.4,-5 L-3.4,-5 Z" fill="'+GC+'" stroke="'+GO+'" stroke-width="0.7"/>';
+    s+='<line x1="-4.5" y1="-2" x2="4.5" y2="-2" stroke="'+GC+'" stroke-width="1.6" stroke-linecap="round"/>';
+  }else if(type==='arc'){
+    s+='<path d="M-10,6 Q0,16 10,6" fill="none" stroke="'+GC+'" stroke-width="2.3" stroke-linecap="round"/>';
+    s+='<line x1="-10" y1="6" x2="10" y2="6" stroke="'+GC+'" stroke-width="1.2"/>';
+    s+='<line x1="0" y1="9" x2="0" y2="-10" stroke="'+GC+'" stroke-width="2"/>';
+    s+='<path d="M0,-13 L3,-7 L-3,-7 Z" fill="'+GC+'"/>';
+  }else if(type==='kni'){
+    s+='<circle r="16" fill="none" stroke="'+STEEL+'" stroke-width="2.2"/>';
+    s+='<line x1="0" y1="9" x2="0" y2="-10" stroke="'+STEEL2+'" stroke-width="2.6" stroke-linecap="round"/>';
+    s+='<line x1="-5.5" y1="4" x2="5.5" y2="4" stroke="'+STEEL+'" stroke-width="2.4" stroke-linecap="round"/>';
+    s+='<path d="M0,-13 L2.4,-9 L-2.4,-9 Z" fill="'+STEEL2+'"/>';
+    s+='<circle cx="0" cy="10" r="2.1" fill="'+STEEL+'"/>';
+  }else if(type==='cro'){
+    s+='<line x1="-9" y1="-3" x2="9" y2="-3" stroke="'+GC+'" stroke-width="2.4" stroke-linecap="round"/>';
+    s+='<line x1="-8" y1="-3" x2="-7" y2="3" stroke="'+GC+'" stroke-width="1.4"/>';
+    s+='<line x1="8" y1="-3" x2="7" y2="3" stroke="'+GC+'" stroke-width="1.4"/>';
+    s+='<line x1="0" y1="8" x2="0" y2="-3" stroke="'+GC+'" stroke-width="2.4" stroke-linecap="round"/>';
+    s+='<line x1="0" y1="-3" x2="0" y2="-12" stroke="'+GC+'" stroke-width="1.8"/>';
+    s+='<path d="M0,-14 L2.4,-9 L-2.4,-9 Z" fill="'+GC+'"/>';
+  }else if(type==='levy'){
+    s+='<line x1="0" y1="12" x2="0" y2="-6" stroke="'+GC+'" stroke-width="1.7"/>';
+    s+='<path d="M-4.5,-6 L-5,-13 M0,-6 L0,-14 M4.5,-6 L5,-13" stroke="'+GC+'" stroke-width="1.6" fill="none" stroke-linecap="round"/>';
+    s+='<line x1="-5" y1="-8.5" x2="5" y2="-8.5" stroke="'+GC+'" stroke-width="1.2"/>';
+  }else if(type==='militia'){
+    s+='<line x1="4" y1="11" x2="-2" y2="-12" stroke="'+GC+'" stroke-width="1.9" stroke-linecap="round"/>';
+    s+='<path d="M-2,-12 L-4.5,-6.5 L0.6,-7.4 Z" fill="'+GC+'"/>';
+    s+='<circle cx="-3.5" cy="5" r="5" fill="none" stroke="'+GC+'" stroke-width="1.9"/>';
+    s+='<circle cx="-3.5" cy="5" r="1.4" fill="'+GC+'"/>';
+  }
+  return s;
+}
+function farr(u){return (u.type==='you')?'':'<path d="M0,-28 L-5.5,-21 L5.5,-21 Z" fill="#efe7d4" stroke="#14110b" stroke-width="0.8"/>';}
+
+/* ---------- terrain glyphs ---------- */
+const TER_INFO={hill:{nm:'Hill — high ground',fx:'Defenders here take fewer losses.'},
+  woods:{nm:'Woodland',fx:'Breaks up cavalry; shelters foot.'},
+  marsh:{nm:'Marsh / ford',fx:'Bogs down whoever fights in it.'},
+  wall:{nm:'Palisade wall',fx:'Strong protection for those behind it.'}};
+function terShape(t){
+  const r=t.r;let s='';
+  if(t.type==='hill'){
+    s+='<ellipse rx="'+r+'" ry="'+(r*0.6)+'" fill="#4a5238" stroke="#5a6442" stroke-width="1.5"/>';
+    s+='<ellipse rx="'+(r*0.6)+'" ry="'+(r*0.34)+'" fill="#54603f"/>';
+  }else if(t.type==='woods'){
+    const n=Math.max(5,Math.round(r/7));
+    for(let i=0;i<n;i++){const a=i/n*6.283,rr=r*(0.35+0.6*((i*7)%10)/10);s+='<circle cx="'+(Math.cos(a)*rr).toFixed(1)+'" cy="'+(Math.sin(a)*rr*0.7).toFixed(1)+'" r="'+(r*0.22).toFixed(1)+'" fill="'+(i%2?'#27331d':'#1f2a16')+'"/>';}
+  }else if(t.type==='marsh'){
+    s+='<ellipse rx="'+r+'" ry="'+(r*0.55)+'" fill="#3c4636" stroke="#56624a" stroke-width="1"/>';
+    for(let i=0;i<6;i++){const px=(-r*0.7+i*r*0.28).toFixed(1);s+='<line x1="'+px+'" y1="2" x2="'+px+'" y2="'+(-r*0.4).toFixed(1)+'" stroke="#6e7a5a" stroke-width="1.4"/>';}
+  }else if(t.type==='wall'){
+    const w=r*1.5,h=r*0.42;s+='<rect x="'+(-w/2)+'" y="'+(-h/2)+'" width="'+w+'" height="'+h+'" rx="2" fill="#5a5247" stroke="#6e655700" stroke-width="0"/>';
+    s+='<rect x="'+(-w/2)+'" y="'+(-h/2)+'" width="'+w+'" height="'+h+'" rx="2" fill="none" stroke="#736a59" stroke-width="1.4"/>';
+    let cn=Math.max(3,Math.round(w/10));for(let i=0;i<cn;i++){const cxx=(-w/2+4+i*(w-8)/(cn-1)-3).toFixed(1);s+='<rect x="'+cxx+'" y="'+(-h/2-4)+'" width="6" height="5" fill="#5a5247"/>';}
+  }
+  return s;
+}
+
+/* ---------- state ---------- */
+const SIDE_PRESETS=['#2f6fb0','#c8a24a','#3f7d4f','#7a55b0','#5a6b78','#c07a2f','#1f8a7c','#8a8f97'];
+const ENEMY_RED='#b23a2c';
+const ALLY_GREEN='#3f9a54';
+const ENEMY_RED_LIGHT='#dd8a7d';
+const UNIT_TYPES=['inf','levy','militia','lcav','hcav','arc','kni','cro','sie'];
+const TER_TYPES=['hill','woods','marsh','wall'];
+const TYPENAME={inf:'Infantry',levy:'Levy',militia:'Trained levy',lcav:'Light cavalry',hcav:'Heavy cavalry',arc:'Archers',kni:'Knights',cro:'Crossbowmen',sie:'Siege engines',you:'Your position'};
+const SIDENAME={a:'Your host',b:'The enemy'};
+const MWT={inf:1.0,levy:0.55,militia:0.85,lcav:1.1,hcav:1.45,arc:0.35,kni:1.7,cro:0.45,sie:0.45};   // melee weight
+const FRAG={levy:1.4,militia:1.1,inf:1.0,arc:1.45,cro:1.35,lcav:1.05,hcav:0.9,kni:0.78,sie:1.2};   // how hard each takes losses
+const RNG={arc:0.42,cro:0.58,sie:0.85};                            // missile power / man
+const state={side:'a',tool:'inf',colorA:'#2f6fb0',units:[],terrain:[],sel:null,nextId:1,armed:false,anchorId:null,enemyAnchorId:null,fled:{a:0,b:0},captured:{a:0,b:0},cap:{a:1000,b:1000},
+  phase:'plan',mode:'auto',speed:1500,reinforce:{a:false,b:false},
+  snapshot:null,startMen:{a:0,b:0},fallen:{a:0,b:0},reinforced:{a:false,b:false},
+  timer:null,round:0,meleeRound:0,skirmish:3,routed:null,running:false,decisionShown:false,surrendered:false,foughtOn:false};
+function sideColor(sd){return sd==='a'?state.colorA:ENEMY_RED;}
+function anchorUnit(){return state.anchorId?state.units.find(u=>u.id===state.anchorId&&u.men>0):null;}
+function youPos(){const a=anchorUnit();if(a)return{x:a.x,y:a.y};const y=state.units.find(u=>u.type==='you');return y?{x:y.x,y:y.y}:null;}
+
+function scaleFor(men){return Math.max(0.5,Math.min(1.15,0.5+men/180));}
+function leaderMark(u){
+  var c=null;
+  if(u.id===state.anchorId)c='#e8c46a';
+  else if(u.id===state.enemyAnchorId)c='#e8574a';
+  if(!c)return '';
+  return '<circle r="21" fill="none" stroke="'+c+'" stroke-width="2.2"/>'+
+    '<path transform="translate(13,-13) scale(0.5)" d="M0,-11 L2.6,-3.5 L10.5,-3.5 L4,1.3 L6.4,9 L0,4.2 L-6.4,9 L-4,1.3 L-10.5,-3.5 L-2.6,-3.5 Z" fill="'+c+'" stroke="#3a2a10" stroke-width="0.8"/>'+
+    '<g transform="translate(-16,-4)"><line x1="0" y1="7" x2="0" y2="-15" stroke="'+c+'" stroke-width="1.7"/><path d="M0,-15 L10,-12 L0,-9 Z" fill="'+c+'" stroke="#3a2a10" stroke-width="0.5"/></g>';
+}
+function renderUnit(u){
+  let g=u.node;
+  if(!g){g=el('g',{class:'unit'},unitsLayer);u.node=g;bindUnit(u,g);}
+  const sc=u.type==='you'?1:scaleFor(u.men);
+  g.setAttribute('transform','translate('+u.x.toFixed(1)+','+u.y.toFixed(1)+') scale('+sc.toFixed(2)+')');
+  const label=u.type==='you'?'<text class="count" y="28" style="fill:#e8c46a;stroke:#1b1c14">YOU</text>':'<text class="count" y="30">'+u.men+'</text>';
+  g.innerHTML='<circle class="ring-sel" opacity="0" r="22" fill="none" stroke="#e8c46a" stroke-width="2.2" stroke-dasharray="3 3"/>'+
+    '<g transform="rotate('+(u.rot||0)+')">'+glyph(u.type,(u.tint||sideColor(u.side)))+farr(u)+'</g>'+label+leaderMark(u);
+  g.classList.toggle('sel',state.sel===u);
+}
+function renderTerrain(t){
+  let g=t.node;
+  if(!g){g=el('g',{class:'ter'},terLayer);t.node=g;bindTerrain(t,g);}
+  g.setAttribute('transform','translate('+t.x.toFixed(1)+','+t.y.toFixed(1)+')');
+  g.innerHTML='<ellipse class="ring-sel" opacity="0" rx="'+(t.r+8)+'" ry="'+(t.r*0.62+8)+'" fill="none" stroke="#e8c46a" stroke-width="2" stroke-dasharray="3 3"/>'+terShape(t);
+  g.classList.toggle('sel',state.sel===t);
+}
+
+function ensureYou(){let u=state.units.find(v=>v.type==='you');if(!u){u={id:state.nextId++,type:'you',side:'a',x:W/2,y:H/2,rot:0,men:0,node:null};state.units.push(u);renderUnit(u);}return u;}
+function addUnit(x,y){const rem=state.cap[state.side]-sideMen(state.side);if(rem<=0){toast(SIDENAME[state.side]+' is mustered at full strength — '+state.cap[state.side].toLocaleString()+' men.');return null;}const size=Math.max(1,Math.min(niceStep(state.cap[state.side]),rem));const u={id:state.nextId++,type:state.tool,side:state.side,x:cx_(x),y:cy_(y),rot:state.side==='a'?0:180,men:size,node:null};state.units.push(u);renderUnit(u);select(u);updateHUD();return u;}
+function addTerrain(x,y){const t={id:state.nextId++,kind:'ter',type:state.tool,x:cx_(x),y:cy_(y),r:54,node:null};state.terrain.push(t);renderTerrain(t);select(t);return t;}
+function removeUnit(u){if(!u)return;if(u.id===state.anchorId)state.anchorId=null;if(u.node)u.node.remove();state.units=state.units.filter(v=>v!==u);if(state.sel===u)select(null);updateHUD();}
+function removeTerrain(t){if(!t)return;if(t.node)t.node.remove();state.terrain=state.terrain.filter(v=>v!==t);if(state.sel===t)select(null);}
+
+function select(o){
+  state.sel=o;
+  state.units.forEach(v=>v.node&&v.node.classList.toggle('sel',v===o));
+  state.terrain.forEach(v=>v.node&&v.node.classList.toggle('sel',v===o));
+  const p=document.getElementById('selpanel');
+  if(!o){p.classList.remove('show');return;}
+  p.classList.add('show');
+  const isTer=o.kind==='ter', isYou=o.type==='you';
+  document.getElementById('selTitle').textContent=isTer?TER_INFO[o.type].nm.split(' —')[0].split(' /')[0]:TYPENAME[o.type];
+  document.getElementById('selMeta').textContent=isTer?TER_INFO[o.type].fx:(isYou?'Where you stand on the field':SIDENAME[o.side]);
+  document.getElementById('rowCount').style.display=(isTer||isYou)?'none':'flex';
+  document.getElementById('rowTurn').style.display=(isTer||isYou)?'none':'flex';
+  document.getElementById('rowSize').style.display=isTer?'flex':'none';
+  document.getElementById('rowAnchor').style.display=(!isTer&&!isYou&&o.side==='a')?'flex':'none';
+  if(!isTer&&!isYou&&o.side==='a')document.getElementById('anchorBtn').textContent=(o.id===state.anchorId)?'⚑ Release position':'⚑ Stand here';
+  if(!isTer&&!isYou){document.getElementById('cntVal').textContent=o.men;const st=stepFor(o.side);document.getElementById('cntMinus').textContent='−'+st.toLocaleString();document.getElementById('cntPlus').textContent='+'+st.toLocaleString();}
+  const ss=document.getElementById('selStats');
+  if(isTer||isYou){ss.style.display='none';}
+  else{const fr=FRAG[o.type]||1;const grit=fr<=0.9?'iron':(fr<=1.05?'steady':(fr<=1.2?'raw':'brittle'));ss.style.display='block';ss.textContent='Shock ×'+(MWT[o.type]||1).toFixed(2)+' · Grit: '+grit+' · Missiles '+(RNG[o.type]?('×'+RNG[o.type].toFixed(2)):'—');}
+}
+
+/* ---------- drag ---------- */
+function bindUnit(u,g){
+  let dragging=false,offx=0,offy=0;
+  g.addEventListener('pointerdown',ev=>{if(state.phase==='done')return;ev.stopPropagation();select(u);dragging=true;const sp=svgPoint(ev.clientX,ev.clientY);offx=sp.x-u.x;offy=sp.y-u.y;g.setPointerCapture(ev.pointerId);g.style.cursor='grabbing';unitsLayer.appendChild(g);});
+  g.addEventListener('pointermove',ev=>{if(!dragging)return;const sp=svgPoint(ev.clientX,ev.clientY);u.x=cx_(sp.x-offx);u.y=cy_(sp.y-offy);renderUnit(u);});
+  const end=()=>{dragging=false;g.style.cursor='grab';};
+  g.addEventListener('pointerup',end);g.addEventListener('pointercancel',end);
+}
+function bindTerrain(t,g){
+  let dragging=false,offx=0,offy=0;
+  g.addEventListener('pointerdown',ev=>{if(state.phase!=='plan')return;ev.stopPropagation();select(t);dragging=true;const sp=svgPoint(ev.clientX,ev.clientY);offx=sp.x-t.x;offy=sp.y-t.y;g.setPointerCapture(ev.pointerId);g.style.cursor='grabbing';});
+  g.addEventListener('pointermove',ev=>{if(!dragging)return;const sp=svgPoint(ev.clientX,ev.clientY);t.x=cx_(sp.x-offx);t.y=cy_(sp.y-offy);renderTerrain(t);});
+  const end=()=>{dragging=false;g.style.cursor='grab';};
+  g.addEventListener('pointerup',end);g.addEventListener('pointercancel',end);
+}
+FIELD.addEventListener('pointerdown',ev=>{
+  if(state.phase!=='plan')return;
+  if(!state.armed){select(null);return;}
+  const sp=svgPoint(ev.clientX,ev.clientY);
+  if(TER_TYPES.includes(state.tool)){const t=addTerrain(sp.x,sp.y);disarmTool();try{FIELD.setPointerCapture(ev.pointerId);}catch(_){}const mv=e=>{const p=svgPoint(e.clientX,e.clientY);t.x=cx_(p.x);t.y=cy_(p.y);renderTerrain(t);};const up=()=>{FIELD.removeEventListener('pointermove',mv);FIELD.removeEventListener('pointerup',up);};FIELD.addEventListener('pointermove',mv);FIELD.addEventListener('pointerup',up);return;}
+  let u;
+  if(state.tool==='you'){u=ensureYou();u.x=cx_(sp.x);u.y=cy_(sp.y);renderUnit(u);select(u);}
+  else{u=addUnit(sp.x,sp.y);}
+  disarmTool();
+  if(!u)return;
+  try{FIELD.setPointerCapture(ev.pointerId);}catch(_){}
+  const mv=e=>{const p=svgPoint(e.clientX,e.clientY);u.x=cx_(p.x);u.y=cy_(p.y);renderUnit(u);};
+  const up=()=>{FIELD.removeEventListener('pointermove',mv);FIELD.removeEventListener('pointerup',up);try{FIELD.releasePointerCapture(ev.pointerId);}catch(_){}};
+  FIELD.addEventListener('pointermove',mv);FIELD.addEventListener('pointerup',up);
+});
+
+/* ---------- formations ---------- */
+function sideUnits(s){return state.units.filter(u=>u.side===s&&u.type!=='you'&&u.men>0);}
+function arrange(form){
+  const us=sideUnits(state.side);if(!us.length)return;
+  const cx=W/2,cy=state.side==='a'?H*0.74:H*0.26,face=state.side==='a'?0:180,sp=46,n=us.length;
+  if(form==='line'){const st=cx-(n-1)*sp/2;us.forEach((u,i)=>{u.x=cx_(st+i*sp);u.y=cy_(cy);u.rot=face;});}
+  else if(form==='column'){us.forEach((u,i)=>{u.x=cx_(cx);u.y=cy_(cy+(state.side==='a'?1:-1)*i*38);u.rot=face;});}
+  else if(form==='square'){const c=Math.ceil(Math.sqrt(n)),rows=Math.ceil(n/c);us.forEach((u,i)=>{const r=Math.floor(i/c),cc=i%c;u.x=cx_(cx+(cc-(c-1)/2)*sp);u.y=cy_(cy+(state.side==='a'?1:-1)*(r-(rows-1)/2)*42);u.rot=face;});}
+  else if(form==='wedge'){let placed=0,row=0;while(placed<n){const inRow=row+1;const fy=cy+(state.side==='a'?-1:1)*row*40;for(let c=0;c<inRow&&placed<n;c++){const u=us[placed++];u.x=cx_(cx+(c-(inRow-1)/2)*sp);u.y=cy_(fy);u.rot=face;}row++;}}
+  us.forEach(renderUnit);
+}
+
+/* ---------- HUD ---------- */
+function menOf(s){return state.units.filter(u=>u.side===s&&u.type!=='you'&&u.men>0).reduce((a,u)=>a+u.men,0);}
+function sideMen(sd){return state.units.filter(u=>u.side===sd&&u.type!=='you').reduce((a,u)=>a+u.men,0);}
+function niceStep(cap){const t=Math.max(1,cap/10);const p=Math.pow(10,Math.floor(Math.log10(t)));return Math.max(1,Math.round(t/p)*p);}
+function stepFor(sd){return Math.max(1,Math.round(niceStep(state.cap[sd])/4));}
+let _toastT;function toast(msg){const t=document.getElementById('toast');if(!t)return;t.textContent=msg;t.classList.add('show');clearTimeout(_toastT);_toastT=setTimeout(function(){t.classList.remove('show');},1500);}
+function updateHUD(){
+  document.getElementById('menA').textContent=menOf('a');
+  document.getElementById('menB').textContent=menOf('b');
+  document.getElementById('felA').textContent=state.fallen.a;
+  document.getElementById('felB').textContent=state.fallen.b;
+  document.getElementById('fldA').textContent=state.fled.a;
+  document.getElementById('fldB').textContent=state.fled.b;
+  document.getElementById('cptA').textContent=state.captured.a;
+  document.getElementById('cptB').textContent=state.captured.b;
+  document.getElementById('dotA').style.background=state.colorA;
+  document.getElementById('dotB').style.background=ENEMY_RED;
+}
+
+/* ---------- toolbar ---------- */
+function buildColorRow(){const g=document.getElementById('colorGrp');SIDE_PRESETS.forEach(col=>{const sw=document.createElement('div');sw.className='swatch';sw.style.background=col;sw.dataset.col=col;if(col===state.colorA)sw.classList.add('on');sw.onclick=()=>{state.colorA=col;refreshColorRow();state.units.filter(u=>u.side==='a').forEach(renderUnit);updateHUD();};g.appendChild(sw);});}
+function refreshColorRow(){document.querySelectorAll('#colorGrp .swatch').forEach(sw=>sw.classList.toggle('on',sw.dataset.col===state.colorA));}
+function setSide(s){state.side=s;document.getElementById('sideA').classList.toggle('on',s==='a');document.getElementById('sideB').classList.toggle('on',s==='b');document.getElementById('colorGrp').style.opacity=s==='a'?'1':'0.4';document.getElementById('colorGrp').style.pointerEvents=s==='a'?'auto':'none';}
+document.getElementById('sideA').onclick=()=>setSide('a');
+document.getElementById('sideB').onclick=()=>setSide('b');
+function disarmTool(){state.armed=false;document.querySelectorAll('[data-tool]').forEach(x=>x.classList.remove('on'));}
+document.querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>{state.tool=b.dataset.tool;state.armed=true;document.querySelectorAll('[data-tool]').forEach(x=>x.classList.toggle('on',x===b));});
+document.querySelectorAll('[data-form]').forEach(b=>b.onclick=()=>arrange(b.dataset.form));
+document.getElementById('reA').onchange=e=>state.reinforce.a=e.target.checked;
+document.getElementById('reB').onchange=e=>state.reinforce.b=e.target.checked;
+function setCap(sd,v){v=Math.round(+v);if(!isFinite(v)||v<1)v=1;if(v>1000000)v=1000000;state.cap[sd]=v;document.getElementById(sd==='a'?'capA':'capB').value=v;if(state.sel)select(state.sel);}
+document.getElementById('capA').onchange=e=>setCap('a',e.target.value);
+document.getElementById('capB').onchange=e=>setCap('b',e.target.value);
+const SPD={slow:2200,norm:1450,fast:850};
+function setSpeed(k){state.speed=SPD[k];document.querySelectorAll('[data-speed]').forEach(x=>x.classList.toggle('on',x.dataset.speed===k));document.querySelectorAll('[data-bspeed]').forEach(x=>x.classList.toggle('on',x.dataset.bspeed===k));if(state.running&&state.mode==='auto'){clearInterval(state.timer);state.timer=setInterval(stepBattle,state.speed);}}
+document.querySelectorAll('[data-speed]').forEach(b=>b.onclick=()=>setSpeed(b.dataset.speed));
+document.querySelectorAll('[data-bspeed]').forEach(b=>b.onclick=()=>setSpeed(b.dataset.bspeed));
+function setMode(m){state.mode=m;document.getElementById('modeAuto').classList.toggle('on',m==='auto');document.getElementById('modeManual').classList.toggle('on',m==='manual');}
+document.getElementById('modeAuto').onclick=()=>setMode('auto');
+document.getElementById('modeManual').onclick=()=>setMode('manual');
+document.getElementById('clearAll').onclick=()=>{if(state.phase==='battle')return;state.units.forEach(u=>u.node&&u.node.remove());state.terrain.forEach(t=>t.node&&t.node.remove());state.units=[];state.terrain=[];state.fallen={a:0,b:0};state.anchorId=null;select(null);updateHUD();};
+document.getElementById('cntMinus').onclick=()=>{if(state.sel&&state.sel.kind!=='ter'&&state.phase==='plan'){const st=stepFor(state.sel.side);state.sel.men=Math.max(0,state.sel.men-st);renderUnit(state.sel);document.getElementById('cntVal').textContent=state.sel.men;updateHUD();}};
+document.getElementById('cntPlus').onclick=()=>{if(state.sel&&state.sel.kind!=='ter'&&state.phase==='plan'){const st=stepFor(state.sel.side);const rem=state.cap[state.sel.side]-sideMen(state.sel.side);const add=Math.min(st,rem);if(add<=0){toast(SIDENAME[state.sel.side]+' is mustered at full strength — '+state.cap[state.sel.side].toLocaleString()+' men.');return;}state.sel.men+=add;renderUnit(state.sel);document.getElementById('cntVal').textContent=state.sel.men;updateHUD();}};
+document.getElementById('rotL').onclick=()=>{if(state.sel&&state.sel.kind!=='ter'){state.sel.rot=(state.sel.rot||0)-30;renderUnit(state.sel);}};
+document.getElementById('rotR').onclick=()=>{if(state.sel&&state.sel.kind!=='ter'){state.sel.rot=(state.sel.rot||0)+30;renderUnit(state.sel);}};
+document.getElementById('szMinus').onclick=()=>{if(state.sel&&state.sel.kind==='ter'){state.sel.r=Math.max(26,state.sel.r-14);renderTerrain(state.sel);}};
+document.getElementById('szPlus').onclick=()=>{if(state.sel&&state.sel.kind==='ter'){state.sel.r=Math.min(150,state.sel.r+14);renderTerrain(state.sel);}};
+document.getElementById('anchorBtn').onclick=function(){const o=state.sel;if(!o||o.kind==='ter'||o.type==='you'||o.side!=='a')return;if(state.anchorId===o.id){state.anchorId=null;}else{state.anchorId=o.id;state.units.filter(u=>u.type==='you').forEach(removeUnit);}state.units.forEach(u=>u.node&&renderUnit(u));select(o);};
+document.getElementById('delUnit').onclick=()=>{if(state.phase!=='plan')return;if(state.sel&&state.sel.kind==='ter')removeTerrain(state.sel);else removeUnit(state.sel);};
+document.getElementById('selClose').onclick=()=>select(null);
+document.getElementById('logClose').onclick=()=>document.getElementById('logpanel').classList.remove('show');
+document.getElementById('logBtn').onclick=()=>document.getElementById('logpanel').classList.add('show');
+window.addEventListener('keydown',e=>{if((e.key==='Delete'||e.key==='Backspace')&&state.sel&&state.phase==='plan'){e.preventDefault();document.getElementById('delUnit').onclick();}});
+
+/* ---------- draggable panels ---------- */
+function makeDraggable(panel,handle){
+  let dx=0,dy=0,drag=false;
+  handle.addEventListener('pointerdown',ev=>{if(ev.target.classList.contains('x'))return;drag=true;const r=panel.getBoundingClientRect();dx=ev.clientX-r.left;dy=ev.clientY-r.top;handle.setPointerCapture(ev.pointerId);ev.preventDefault();});
+  handle.addEventListener('pointermove',ev=>{if(!drag)return;const fr=panel.parentElement.getBoundingClientRect();let left=ev.clientX-fr.left-dx,top=ev.clientY-fr.top-dy;left=Math.max(0,Math.min(fr.width-panel.offsetWidth,left));top=Math.max(0,Math.min(fr.height-panel.offsetHeight,top));panel.style.left=left+'px';panel.style.top=top+'px';panel.style.right='auto';panel.style.bottom='auto';});
+  const end=()=>drag=false;handle.addEventListener('pointerup',end);handle.addEventListener('pointercancel',end);
+}
+function paintLegend(){['inf','levy','militia','lcav','hcav','arc','kni','cro','sie'].forEach(t=>document.getElementById('lg-'+t).innerHTML=glyph(t,t==='kni'?'#b23a2c':'#2f6fb0'));document.getElementById('lg-you').innerHTML=glyph('you');}
+
+/* ========== BATTLE ENGINE (phased, terrain-aware) ========== */
+function logLine(text,cls){const b=document.getElementById('logbody');const d=document.createElement('div');d.className='ln'+(cls?' '+cls:'');d.innerHTML='<span class="rd">Round '+state.round+'</span>'+text;b.appendChild(d);b.scrollTop=b.scrollHeight;}
+function terrainMod(u){
+  let def=1;
+  for(const t of state.terrain){
+    const d=Math.hypot(u.x-t.x,u.y-t.y);
+    if(d<=t.r+6){
+      if(t.type==='hill')def*=0.80;
+      else if(t.type==='wall')def*=0.68;
+      else if(t.type==='woods')def*=(u.type==='lcav'||u.type==='hcav'||u.type==='kni')?1.28:0.9;
+      else if(t.type==='marsh')def*=1.22;
+    }
+  }
+  return def;
+}
+function alive(s){return state.units.filter(u=>u.side===s&&u.type!=='you'&&u.men>0);}
+function inflict(s,dmg){
+  const al=alive(s);const tot=al.reduce((a,u)=>a+u.men,0);
+  if(tot<=0||dmg<=0)return 0;let dealt=0;
+  al.forEach(u=>{let sh=Math.round(dmg*u.men/tot*terrainMod(u)*(FRAG[u.type]||1));sh=Math.min(sh,u.men);u.men-=sh;dealt+=sh;if(u.node){u.node.classList.remove('hit');void u.node.offsetWidth;u.node.classList.add('hit');}});
+  return dealt;
+}
+/* ================= OPEN-FIELD ENGINE ================= */
+const MSPD={inf:22,levy:20,militia:21,arc:16,cro:16,sie:3,lcav:46,hcav:38,kni:34};
+const RANGE={arc:270,cro:230,sie:420};
+const SHIELD={inf:0.55,militia:0.65,kni:0.5,hcav:0.62,lcav:0.9,cro:0.85,arc:1.0,levy:1.0,sie:1.0};
+const K_M=0.08,K_R=0.55,ROUND_MAX=160;
+function urad(u){return 16*scaleFor(u.men);}
+function fx(u){return u._x0!==undefined?u._x0:u.x;}
+function fy(u){return u._y0!==undefined?u._y0:u.y;}
+function touchDist(a,b){return urad(a)+urad(b)+6;}
+function foesOf(u){return alive(u.side==='a'?'b':'a');}
+function nearestFoe(u){let best=null,bd=1e9;foesOf(u).forEach(f=>{const d=Math.hypot(fx(f)-u.x,fy(f)-u.y);if(d<bd){bd=d;best=f;}});return best?{f:best,d:bd}:null;}
+function faceTo(u,tx,ty){u.rot=Math.atan2(tx-u.x,-(ty-u.y))*180/Math.PI;}
+const CAVT={lcav:1,hcav:1,kni:1};
+function isFoot(u){return !CAVT[u.type]&&u.type!=='sie';}
+function isLeaderUnit(u){return u.id===state.anchorId||u.id===state.enemyAnchorId;}
+function footAvgY(sd){let t=0,n=0;alive(sd).forEach(u=>{if(isFoot(u)){t+=u.y;n++;}});return n?t/n:(sd==='a'?H*0.75:H*0.25);}
+function bestFoe(u,bias){
+  let best=null,bs=1e9;const b=(bias===undefined)?0.8:bias;
+  foesOf(u).forEach(f=>{let d=Math.hypot(fx(f)-u.x,fy(f)-u.y)+(isFoot(u)?b*Math.abs(fx(f)-u.x):0);
+    if(f.eng&&f.eng.length)d-=24;
+    if(d<bs){bs=d;best=f;}});
+  return best?{f:best,d:Math.hypot(fx(best)-u.x,fy(best)-u.y)}:null;
+}
+function meleeAvgY(sd){let t=0,n=0;alive(sd).forEach(u=>{if(u.type==='inf'||u.type==='levy'||u.type==='militia'){t+=u.y;n++;}});return n?t/n:footAvgY(sd);}
+function wingTarget(u){
+  const foes=foesOf(u);if(!foes.length)return null;
+  let t=foes[0];
+  foes.forEach(f=>{if(u.x<W/2){if(fx(f)<fx(t))t=f;}else{if(fx(f)>fx(t))t=f;}});
+  return t;
+}
+function moveUnits(){
+  state.units.forEach(u=>{u._x0=u.x;u._y0=u.y;});
+  const avgA=footAvgY('a'),avgB=footAvgY('b');
+  const cohesionOn=!state.firstContact||state.round<(state.stats.firstRound||0)+2;
+  alive('a').concat(alive('b')).forEach(u=>{
+    if(state.breakout[u.side]){
+      const ey=u.side==='a'?H+40:-40;faceTo(u,u.x,ey);
+      const sp=(MSPD[u.type]||18)*1.25;u.y+=(u.side==='a'?1:-1)*sp;u.x+=rand(-4,4);
+      u.x=Math.max(14,Math.min(W-14,u.x));renderUnit(u);return;
+    }
+    // free horse sweeps the wing and takes the enemy in the flank; the leader's retinue holds the line
+    if(CAVT[u.type]&&!isLeaderUnit(u)&&state.round>=2){
+      if(u.eng&&u.eng.length){u.x+=rand(-1.5,1.5);u.y+=rand(-1.5,1.5);renderUnit(u);return;}
+      const t=wingTarget(u);if(!t)return;
+      const engagedNow=u.eng&&u.eng.length;
+      const outX=u.x<W/2?Math.min(fx(t)-58,u.x):Math.max(fx(t)+58,u.x);
+      let tx,ty;
+      if(!engagedNow&&Math.abs(u.x-outX)>26&&Math.abs(u.y-fy(t))>60){tx=outX;ty=fy(t)+(u.side==='a'?-34:34);}
+      else{tx=fx(t);ty=fy(t);}
+      faceTo(u,tx,ty);
+      const dEnemy=Math.hypot(fx(t)-u.x,fy(t)-u.y);const stopAt=touchDist(u,t)*0.92;
+      if(dEnemy<=stopAt+4){u.x+=rand(-1.5,1.5);u.y+=rand(-1.5,1.5);renderUnit(u);return;}
+      const dGoal=Math.max(4,Math.hypot(tx-u.x,ty-u.y));
+      const sp=Math.min((MSPD[u.type]||30)*(dGoal>320?1.4:1),dGoal);
+      u.x+=(tx-u.x)/dGoal*sp;u.y+=(ty-u.y)/dGoal*sp;
+      u.x=Math.max(14,Math.min(W-14,u.x));u.y=Math.max(14,Math.min(H-14,u.y));
+      renderUnit(u);return;
+    }
+    if(u.eng&&u.eng.length){u.x+=rand(-1.5,1.5);u.y+=rand(-1.5,1.5);renderUnit(u);return;}
+    if(RNG[u.type]){const nr=nearestFoe(u);if(nr&&nr.d<=(RANGE[u.type]||250)*0.9){faceTo(u,nr.f.x,nr.f.y);u.x+=rand(-1.5,1.5);renderUnit(u);return;}}
+    let nf=bestFoe(u,cohesionOn?0.8:0.25);if(!nf)return;
+    if(state.defSide===u.side&&isFoot(u)&&nf.d>90){faceTo(u,fx(nf.f),fy(nf.f));u.x+=rand(-1.5,1.5);renderUnit(u);return;}
+    if(!cohesionOn){
+      const foeS=u.side==='a'?'b':'a';const mAvg=meleeAvgY(foeS);let deep=null,dd=1e9;
+      foesOf(u).forEach(f=>{const behind=u.side==='a'?fy(f)<mAvg-15:fy(f)>mAvg+15;if(!behind)return;const d2=Math.hypot(fx(f)-u.x,fy(f)-u.y);if(d2<dd&&d2<240){dd=d2;deep=f;}});
+      if(deep)nf={f:deep,d:dd};
+    }
+    faceTo(u,fx(nf.f),fy(nf.f));
+    const stopAt=touchDist(u,nf.f)*0.92;
+    if(nf.d<=stopAt+4){u.x+=rand(-1.5,1.5);u.y+=rand(-1.5,1.5);renderUnit(u);return;}
+    // dressed line on the approach: no foot unit outruns its line
+    if(isFoot(u)&&cohesionOn){
+      const avg=u.side==='a'?avgA:avgB;
+      const ahead=u.side==='a'?(avg-u.y):(u.y-avg);
+      if(ahead>70){u.x+=rand(-1.5,1.5);renderUnit(u);return;}
+    }
+    const sp=Math.min((MSPD[u.type]||18)*(nf.d>320?1.5:1),nf.d-stopAt);
+    u.x+=(fx(nf.f)-u.x)/nf.d*sp;u.y+=(fy(nf.f)-u.y)/nf.d*sp;
+    u.x=Math.max(14,Math.min(W-14,u.x));u.y=Math.max(14,Math.min(H-14,u.y));
+    renderUnit(u);
+  });
+  // gentle separation between friendly units
+  const all=alive('a').concat(alive('b'));
+  for(let i=0;i<all.length;i++)for(let j=i+1;j<all.length;j++){
+    const a=all[i],b=all[j];if(a.side!==b.side)continue;
+    const d=Math.hypot(a.x-b.x,a.y-b.y);if(d>1&&d<30){const push=(30-d)/2;
+      a.x+=(a.x-b.x)/d*push;a.y+=(a.y-b.y)/d*push;b.x-=(a.x-b.x)/d*push;b.y-=(a.y-b.y)/d*push;renderUnit(a);renderUnit(b);}}
+}
+function breachCheck(){
+  if(!state.firstContact)return;
+  ['a','b'].forEach(sd=>{
+    if(state.breached[sd])return;const foe=sd==='a'?'b':'a';
+    const meleeFoes=alive(foe).filter(u=>u.type==='inf'||u.type==='levy'||u.type==='militia');
+    if(meleeFoes.length<2)return;
+    const favg=meleeAvgY(foe);
+    const past=alive(sd).some(u=>sd==='a'?u.y<favg-30:u.y>favg+30);
+    if(past){state.breached[sd]=true;
+      logLine(sd==='a'?'<b>A breach! Your men punch through the enemy line \u2014 take them from behind!</b>':'<b>The enemy break through your line \u2014 they are behind you!</b>',sd==='a'?'s':'r');}
+  });
+}
+function updateEngagements(){
+  const all=alive('a').concat(alive('b'));let contactNow=false;
+  all.forEach(u=>{u.eng=[];});
+  for(const u of all){for(const f of foesOf(u)){if(Math.hypot(f.x-u.x,f.y-u.y)<=touchDist(u,f)+4)u.eng.push(f);}
+    if(u.eng.length)contactNow=true;
+    u.newContact=(u.eng.length>0&&!u.wasEng);u.wasEng=u.eng.length>0;}
+  if(contactNow&&!state.firstContact){state.firstContact=true;state.stats.firstRound=state.round;
+    setPhaseInd('The melee — lines locked',true);logLine('<b>The lines meet — steel rings on steel!</b>','s');}
+}
+function rangedPhase(){
+  let kills={a:0,b:0},saved={a:0,b:0};
+  const volleys=new Map();
+  alive('a').concat(alive('b')).forEach(u=>{
+    const rp=RNG[u.type];if(!rp||u.eng.length)return;
+    const rng=RANGE[u.type]||250;const nf=nearestFoe(u);if(!nf||nf.d>rng)return;
+    const t=nf.f;let raw=u.men*rp*rand(0.75,1.05)*K_R;if(onHill(u)&&!onHill(t))raw*=1.25;
+    const sh=SHIELD[t.type]||1;
+    const d=raw*sh*(FRAG[t.type]||1)*terrainMod(t);
+    if(d<=0)return;
+    const v=volleys.get(t)||{dmg:0,sv:0};v.dmg+=d;
+    if(sh<1)v.sv+=raw*(FRAG[t.type]||1)*terrainMod(t)*(1-sh);
+    volleys.set(t,v);
+  });
+  volleys.forEach((v,t)=>{
+    const d=Math.min(Math.round(v.dmg),Math.ceil(t.men*0.45),t.men);
+    if(d<=0)return;
+    t.men-=d;state.fallen[t.side]+=d;kills[t.side==='a'?'b':'a']+=d;
+    saved[t.side]+=Math.round(v.sv);
+    if(t.node){t.node.classList.remove('hit');void t.node.offsetWidth;t.node.classList.add('hit');}
+  });
+  state.stats.missA+=kills.a;state.stats.missB+=kills.b;
+  state.stats.savedA+=saved.a;state.stats.savedB+=saved.b;
+  if(kills.a>0)logLine('Your bows and bolts tell — <b>'+kills.a+'</b> of the enemy fall.','s');
+  if(kills.b>0)logLine('Enemy shafts rain down — <b>'+kills.b+'</b> of yours fall.','r');
+  if((saved.a>4||saved.b>4)&&!state.stats.shieldNoted){state.stats.shieldNoted=true;logLine('Arrows rattle from raised shields — the shield-bearers weather the storm.','');}
+}
+function onHill(u){return state.terrain.some(t=>t.type==='hill'&&Math.hypot(u.x-t.x,u.y-t.y)<=t.r+6);}
+function hillCenter(){const t=state.terrain.find(t=>t.type==='hill');return t||null;}
+function meleePhase(){
+  const all=alive('a').concat(alive('b'));
+  const inc={},incCh={};let anyCharge=false;
+  all.forEach(u=>{
+    if(!u.eng.length)return;
+    const charge=u.newContact&&(u.type==='lcav'||u.type==='hcav'||u.type==='kni');
+    if(charge)anyCharge=true;
+    const fury=state.breakout[u.side]?1.15:1;
+    const out=u.men*(MWT[u.type]||1)*K_M*(charge?1.6:1)*fury*rand(0.8,1.1);
+    const share=out/u.eng.length;
+    u.eng.forEach(t=>{let sh=share;
+      if((u.type==='lcav'||u.type==='hcav'||u.type==='kni')&&RNG[t.type])sh*=1.9;
+      const hc=hillCenter();
+      if(hc&&(onHill(t)||onHill(u))){const dau=Math.hypot(u.x-hc.x,u.y-hc.y),dat=Math.hypot(t.x-hc.x,t.y-hc.y);
+        if(dau>dat+6)sh*=0.62;else if(dat>dau+6)sh*=1.25;}
+      inc[t.id]=(inc[t.id]||0)+sh;if(charge)incCh[t.id]=(incCh[t.id]||0)+sh;});
+  });
+  let da=0,db=0,encNew=[];
+  all.forEach(d=>{
+    const raw=inc[d.id];if(!raw)return;
+    let enc=1;
+    if(d.eng.length>=2){
+      const angs=d.eng.map(a=>Math.atan2(a.y-d.y,a.x-d.x)*180/Math.PI).sort((x,y)=>x-y);
+      let maxGap=360-(angs[angs.length-1]-angs[0]);
+      for(let i=1;i<angs.length;i++)maxGap=Math.max(maxGap,angs[i]-angs[i-1]);
+      const spread=360-maxGap;
+      const facing=d.rot||0;
+      const rear=d.eng.some(a=>{const bAng=Math.atan2(a.x-d.x,-(a.y-d.y))*180/Math.PI;const off=Math.abs((((bAng-facing)%360)+540)%360-180);return off<65;});
+      if(rear||spread>=170){enc=1.4;if(!d.encTag){d.encTag=true;encNew.push(d);}}
+      else if(spread>=100)enc=1.18;
+    } else d.encTag=false;
+    let dmg=Math.round(raw*(FRAG[d.type]||1)*terrainMod(d)*enc);
+    dmg=Math.min(dmg,d.men);if(dmg<=0)return;
+    d.men-=dmg;state.fallen[d.side]+=dmg;
+    const att=d.side==='a'?'b':'a';
+    if(d.side==='a')da+=dmg;else db+=dmg;
+    if(incCh[d.id])state.stats['charge'+att.toUpperCase()]+=Math.round(dmg*Math.min(1,incCh[d.id]/raw));
+    if(enc>1.3)state.stats['flank'+att.toUpperCase()]+=dmg;
+    if(d.node){d.node.classList.remove('hit');void d.node.offsetWidth;d.node.classList.add('hit');}
+  });
+  if(anyCharge)logLine('Horse crash home at the charge!','s');
+  encNew.forEach(d=>logLine(d.side==='a'?'<b>Your '+TYPENAME[d.type].toLowerCase()+' are surrounded — beset on every side!</b>':'You have <b>encircled the enemy '+TYPENAME[d.type].toLowerCase()+'</b>!',d.side==='a'?'r':'s'));
+  if(da+db>0)logLine('Steel grinds on steel — <b>'+da+'</b> of yours, <b>'+db+'</b> of the enemy fall.','');
+}
+function shatterCheck(){
+  alive('a').concat(alive('b')).forEach(u=>{
+    if(u.men>0&&u.men0&&u.men<=0.22*u.men0&&u.eng&&u.eng.length&&Math.random()<0.3){
+      state.fled[u.side]+=u.men;state.stats['shat'+u.side.toUpperCase()]++;
+      logLine((u.side==='a'?'Your ':'The enemy ')+TYPENAME[u.type].toLowerCase()+' <b>break and stream from the field!</b>',u.side==='a'?'r':'s');
+      u.men=0;
+    }});
+}
+function escapeCheck(){
+  ['a','b'].forEach(sd=>{
+    if(!state.breakout[sd])return;
+    state.units.slice().forEach(u=>{
+      if(u.side!==sd||u.type==='you'||u.men<=0)return;
+      const out=sd==='a'?u.y>=H-22:u.y<=22;
+      if(!out)return;
+      state.fled[sd]+=u.men;
+      if(u.id===state.anchorId){state.anchorId=null;state.escapedYou=true;logLine('<b>You hack a path through and ride clear of the ring!</b>','s');}
+      if(u.id===state.enemyAnchorId){state.enemyAnchorId=null;logLine('<b>The enemy commander cuts his way free and escapes!</b>','r');}
+      logLine('<b>'+u.men+'</b> '+(sd==='a'?'of your men':'of the enemy')+' fight clear of the field.',sd==='a'?'s':'r');
+      u.men=0;u._dead=true;
+      if(u.node){u.node.classList.add('dying');const nd=u.node;setTimeout(()=>nd&&nd.remove(),720);}
+      state.units=state.units.filter(v=>v!==u);
+    });});
+}
+function cleanup(){state.units.slice().forEach(u=>{if(u.type!=='you'&&u.men<=0&&u.node&&!u._dead){u._dead=true;if(u.id===state.anchorId){state.anchorId=null;logLine('<b>Your standard falls — you are unhorsed and thrown into the press!</b>','r');let nu=null,nd=1e9;alive('a').forEach(v=>{if(v.men<=0)return;const dd=Math.hypot(v.x-u.x,v.y-u.y);if(dd<nd){nd=dd;nu=v;}});if(nu){state.anchorId=nu.id;renderUnit(nu);logLine('You cut your way to the <b>'+TYPENAME[nu.type]+'</b> and raise your banner among them!','s');}else{const ys={id:state.nextId++,type:'you',side:'a',x:u.x,y:u.y,rot:0,men:0,node:null};state.units.push(ys);renderUnit(ys);}}if(u.id===state.enemyAnchorId){state.enemyAnchorId=null;logLine('<b>The enemy commander is cut down — their standard falls!</b>','s');let eu=null,ed=1e9;alive('b').forEach(v=>{if(v.men<=0)return;const dd=Math.hypot(v.x-u.x,v.y-u.y);if(dd<ed){ed=dd;eu=v;}});if(eu){state.enemyAnchorId=eu.id;renderUnit(eu);logLine('The enemy lord takes refuge among his '+TYPENAME[eu.type].toLowerCase()+'.','');}}u.node.classList.add('dying');setTimeout(()=>u.node&&u.node.remove(),720);state.units=state.units.filter(v=>v!==u);}});}
+function spawnReinforcements(s){
+  const base=Math.max(80,Math.round(state.startMen[s]*0.35));const types=['inf','inf','lcav','arc'];const n=3+Math.floor(Math.random()*2);
+  const per=Math.round(base/n);const edgeY=s==='a'?H-26:26;const tint=s==='a'?ALLY_GREEN:ENEMY_RED_LIGHT;
+  for(let i=0;i<n;i++){const u={id:state.nextId++,type:types[i%types.length],side:s,tint:tint,x:cx_(W/2+(i-(n-1)/2)*48),y:edgeY,rot:s==='a'?0:180,men:per,men0:per,wasEng:false,node:null};state.units.push(u);renderUnit(u);}
+  logLine(s==='a'?'<b>Green banners on the horizon</b> — '+(per*n)+' of your allies ride to your aid!':'<b>Fresh enemy banners</b> — '+(per*n)+' more of the foe reach the field!','re');
+}
+function checkRout(){
+  if(state.routed)return;
+  const cand=[];
+  ['a','b'].forEach(sd=>{if(state.breakout[sd]||state.enemySurrendered)return;
+    const m=menOf(sd);if(m>0&&m<=0.24*state.startMen[sd]&&Math.random()<0.35)cand.push(sd);});
+  if(cand.length===1)state.routed=cand[0];
+  else if(cand.length===2){const ma=menOf('a'),mb=menOf('b');state.routed=ma<mb?'a':(mb<ma?'b':(Math.random()<0.5?'a':'b'));}
+}
+function setPhaseInd(txt,show){const p=document.getElementById('phaseind');p.textContent=txt;p.classList.toggle('show',!!show);}
+function beginBattle(){
+  if(state.phase==='battle')return;
+  const ma=menOf('a'),mb=menOf('b');
+  if(ma<=0||mb<=0){flashHint('Place troops on both sides first.');return;}
+  state.snapshot=snapshot();
+  state.startMen={a:ma,b:mb};state.fallen={a:0,b:0};state.fled={a:0,b:0};state.captured={a:0,b:0};state.reinforced={a:false,b:false};state.round=0;state.meleeRound=0;state.routed=null;state.decisionShown=false;state.surrendered=false;state.foughtOn=false;
+  state.breakout={a:false,b:false};state.brokeOut=null;state.escapedYou=false;state.enemySurrendered=false;state.eDecided=false;state.firstContact=false;state.breached={a:false,b:false};
+  state.stats={missA:0,missB:0,savedA:0,savedB:0,chargeA:0,chargeB:0,flankA:0,flankB:0,shatA:0,shatB:0,firstRound:0,shieldNoted:false};
+  state.units.forEach(u=>{if(u.type!=='you'){u.men0=u.men;u.wasEng=false;u.eng=[];u.encTag=false;}});
+  state.phase='battle';select(null);
+  document.getElementById('logbody').innerHTML='';
+  document.getElementById('logpanel').classList.add('show');
+  document.getElementById('bctl').classList.add('show');
+  document.getElementById('beginBtn').textContent='⚔ Battle joined…';
+  logLine('The hosts array for battle — <b>'+ma.toLocaleString()+'</b> of your men against <b>'+mb.toLocaleString()+'</b> of the enemy. The banners advance.','s');
+  setPhaseInd('The approach — arrows fly',true);
+  startRun();
+}
+function startRun(){
+  if(state.mode==='auto'){state.running=true;document.getElementById('btnPause').textContent='⏸ Pause';clearInterval(state.timer);state.timer=setInterval(stepBattle,state.speed);}
+  else{state.running=false;document.getElementById('btnPause').textContent='⏸ Pause';}
+}
+function pauseToggle(){
+  if(state.phase!=='battle')return;
+  if(state.running){state.running=false;clearInterval(state.timer);document.getElementById('btnPause').textContent='▶ Resume';}
+  else{state.running=true;document.getElementById('btnPause').textContent='⏸ Pause';clearInterval(state.timer);state.timer=setInterval(stepBattle,state.speed);}
+}
+function stepBattle(){
+  if(state.phase!=='battle')return;
+  state.round++;
+  moveUnits();
+  updateEngagements();
+  breachCheck();
+  rangedPhase();
+  meleePhase();
+  shatterCheck();
+  escapeCheck();
+  cleanup();
+  ['a','b'].forEach(sd=>{if(state.reinforce[sd]&&!state.reinforced[sd]&&state.round>=3){state.reinforced[sd]=true;spawnReinforcements(sd);}});
+  checkRout();
+  updateHUD();
+  const ma=menOf('a'),mb=menOf('b');
+  // enemy resolve: fight on, break out, or yield
+  if(!state.eDecided&&mb>0&&mb<=0.35*state.startMen.b&&ma>0&&!state.routed){
+    state.eDecided=true;const r=Math.random();
+    if(r<0.42)logLine('<b>The enemy closes ranks — they will not yield.</b>','r');
+    else if(r<0.74){state.breakout.b=true;state.brokeOut='b';setPhaseInd('Breakout — they run for the edge',true);logLine('<b>The enemy masses against one point of your line — they mean to cut their way out!</b>','r');}
+    else{state.enemySurrendered=true;logLine('<b>The enemy casts down its banners and begs quarter!</b>','s');layDownArms('b');endBattle();return;}
+  }
+  if(!state.decisionShown&&ma>0&&ma<=0.35*state.startMen.a&&mb>0&&!state.routed){state.decisionShown=true;showDecision();return;}
+  if(ma<=0||mb<=0||state.routed||state.round>ROUND_MAX){
+    if(state.round>ROUND_MAX&&!state.routed){state.routed=(ma>=mb)?'b':'a';logLine('Dusk ends the slaughter — the weaker host melts away into the dark.','');}
+    endBattle();
+  }
+}
+function encircled(yp){
+  if(!yp)return false;
+  const foes=state.units.filter(u=>u.side==='b'&&u.men>0);
+  if(foes.length<2)return false;
+  let nd=1e9;foes.forEach(u=>{const d=Math.hypot(u.x-yp.x,u.y-yp.y);if(d<nd)nd=d;});
+  const friends=state.units.filter(u=>u.side==='a'&&u.type!=='you'&&u.men>0).length;
+  return friends===0&&nd<230;
+}
+function stripSide(sd){
+  state.units.filter(u=>u.side===sd&&u.type!=='you').forEach(u=>{u.men=0;if(u.node){u.node.classList.add('dying');setTimeout(()=>u.node&&u.node.remove(),720);}});
+  state.units=state.units.filter(u=>!(u.side===sd&&u.type!=='you'));updateHUD();
+}
+function pursue(loser){
+  const remaining=menOf(loser);
+  const cut=Math.round(remaining*rand(0.28,0.48));
+  const taken=Math.round((remaining-cut)*rand(0.25,0.45));
+  const fled=Math.max(0,remaining-cut-taken);
+  state.fallen[loser]+=cut;state.captured[loser]+=taken;state.fled[loser]+=fled;
+  if(taken>0)logLine('<b>'+taken+'</b> '+(loser==='a'?'of your men':'of the enemy')+' throw down their arms and are taken prisoner.',loser==='a'?'r':'s');
+  if(fled>0)logLine('<b>'+fled+'</b> '+(loser==='a'?'of your men':'of the enemy')+' break and flee the field.',loser==='a'?'r':'s');
+  stripSide(loser);
+}
+function layDownArms(sd){
+  const remaining=menOf(sd);
+  const taken=Math.round(remaining*rand(0.75,0.9));
+  const cut=Math.round(remaining*rand(0.03,0.08));
+  const fled=Math.max(0,remaining-taken-cut);
+  state.captured[sd]+=taken;state.fallen[sd]+=cut;state.fled[sd]+=fled;
+  if(sd==='a')logLine('<b>'+taken+'</b> of your men lay down their arms and are led away in chains.'+(fled>0?' <b>'+fled+'</b> slip away in the confusion.':''),'r');
+  else logLine('<b>'+taken+'</b> of the enemy lay down their arms — prisoners of your victory.'+(fled>0?' <b>'+fled+'</b> slip away before they can be penned.':''),'s');
+  stripSide(sd);
+}
+function showDecision(){
+  clearInterval(state.timer);state.running=false;document.getElementById('btnPause').textContent='▶ Resume';
+  logLine('<b>Your host wavers — the line is breaking.</b> Fight on, cut your way out, or yield?','r');
+  document.getElementById('decision').classList.add('show');
+}
+document.getElementById('dFight').onclick=function(){
+  document.getElementById('decision').classList.remove('show');state.foughtOn=true;
+  logLine('You steady the banner and fight on.','s');
+  if(state.mode==='auto'){state.running=true;document.getElementById('btnPause').textContent='⏸ Pause';clearInterval(state.timer);state.timer=setInterval(stepBattle,state.speed);}
+};
+document.getElementById('dBreak').onclick=function(){
+  document.getElementById('decision').classList.remove('show');state.foughtOn=true;
+  state.breakout.a=true;state.brokeOut='a';
+  setPhaseInd('Breakout — cut your way clear',true);
+  logLine('<b>You mass your banners against a single point of their line — cut your way out!</b>','s');
+  if(state.mode==='auto'){state.running=true;document.getElementById('btnPause').textContent='⏸ Pause';clearInterval(state.timer);state.timer=setInterval(stepBattle,state.speed);}
+};
+document.getElementById('dYield').onclick=function(){
+  document.getElementById('decision').classList.remove('show');state.surrendered=true;state.routed='a';
+  logLine('You cast down your banner and call for quarter.','r');endBattle();
+};
+function buildWhy(youWin,outcome){
+  const st=state.stats,fa=state.fallen.a,fb=state.fallen.b;
+  const L=[];
+  L.push('You brought <b>'+state.startMen.a.toLocaleString()+'</b> men against <b>'+state.startMen.b.toLocaleString()+'</b>'+(state.startMen.a<state.startMen.b*0.85?' — outnumbered from the first.':state.startMen.a>state.startMen.b*1.15?' — weight of numbers was yours.':'.'));
+  if(st.firstRound)L.push('The hosts closed after '+st.firstRound+' rounds of the approach; before the lines met, arrows claimed <b>'+st.missB+'</b> of yours and <b>'+st.missA+'</b> of theirs in all.');
+  if(st.savedA>8)L.push('Your shield-bearers turned aside some <b>'+st.savedA+'</b> shafts\u2019 worth of slaughter — shields matter under the arrow-storm.');
+  if(st.chargeA>10||st.chargeB>10)L.push('The charge told: your horse cut down <b>'+st.chargeA+'</b> at the moment of impact; theirs, <b>'+st.chargeB+'</b> of yours.');
+  if(st.flankA>10)L.push('You wrapped their flanks — <b>'+st.flankA+'</b> of the enemy died encircled, beset from every side.');
+  if(st.flankB>10)L.push('They wrapped YOUR flanks — <b>'+st.flankB+'</b> of your men died encircled.');
+  if(state.breached&&state.breached.a)L.push('Your men <b>broke clean through their line</b> — the breach let you take them from behind.');
+  if(state.breached&&state.breached.b)L.push('They <b>breached YOUR line</b> — men behind you is how routs begin.');
+  if(st.shatA>0)L.push(st.shatA+' of your units shattered outright and streamed from the field.');
+  if(state.enemySurrendered)L.push('At the last, the enemy\u2019s heart failed and they yielded en masse.');
+  if(state.brokeOut==='b')L.push('Their remnant massed on one point, hammered through, and fled — the field is yours, but they live to fight again.');
+  if(state.brokeOut==='a')L.push('You gathered what remained and drove for a single point of their ring'+(state.escapedYou?' — and hacked your way clear.':' — but the breach closed on you.'));
+  if(state.surrendered)L.push('You called for quarter, and the greater part of your host was led away in chains.');
+  // advice
+  let adv='';
+  if(!youWin){
+    const causes=[['arrows',st.missB],['the charge',st.chargeB],['encirclement',st.flankB],['the grinding melee',Math.max(0,fa-st.missB-st.chargeB-st.flankB)]];
+    causes.sort((x,y)=>y[1]-x[1]);const top=causes[0][0];
+    if(top==='arrows')adv='Their bows did the killing. Close the distance faster with horse, or lead with shield-bearing infantry — levies and archers melt under shafts.';
+    else if(top==='the charge')adv='Their horse broke you at the impact. Meet cavalry with braced infantry and trained levies, keep your own line touching so no unit stands alone.';
+    else if(top==='encirclement')adv='You were flanked and swallowed. Anchor your wings on woods, hill or wall, keep cavalry on the flanks to answer theirs, and never let a unit fight surrounded.';
+    else adv='You lost the long grind. More heavy foot and knights hold the press; levies alone bleed away. Commit your horse where their line is thinnest, not their strongest.';
+    if(state.startMen.a<state.startMen.b*0.85)adv+=' And you gave battle outnumbered — choose your ground, or refuse the fight.';
+  }else{
+    if(fa>state.startMen.a*0.4)adv='A costly field — you lost '+fa.toLocaleString()+' men winning it. Softer victories come from arrows, flanks and ground, not the head-on press.';
+    else adv='Well fought. The same tools — shields forward, horse on the wings, the charge held for the moment the lines lock — will serve again.';
+  }
+  return L.map(x=>'<div>\u2022 '+x+'</div>').join('')+(adv?'<span class="adv">'+adv+'</span>':'');
+}
+function endBattle(){
+  clearInterval(state.timer);state.running=false;state.phase='done';
+  document.getElementById('bctl').classList.remove('show');document.getElementById('decision').classList.remove('show');
+  const youAt=youPos();
+  const ma=menOf('a'),mb=menOf('b');
+  let youWin=(state.routed==='b')||(mb<=0&&ma>0);
+  let youLose=state.surrendered||(state.routed==='a')||(ma<=0&&mb>0);
+  if(youWin&&!youLose){
+    if(state.routed==='b')logLine('<b>The enemy breaks and flees — ride them down!</b>','s');
+    if(menOf('b')>0)pursue('b');
+  }
+  let outcome='win',fate='';
+  if(youLose&&!youWin){
+    if(state.routed==='a'&&!state.surrendered&&state.brokeOut!=='a')logLine('<b>Your host breaks and scatters!</b>','r');
+    if(state.surrendered)layDownArms('a');else if(menOf('a')>0)pursue('a');
+    const enc=encircled(youAt);
+    if(state.surrendered){outcome=(Math.random()<0.85)?'captured':'slain';}
+    else if(state.brokeOut==='a'&&(state.escapedYou||(!state.anchorId&&state.fled.a>0&&Math.random()<0.7))){outcome='defeat';fate='You hammer through their line with your last riders and gain the open country — beaten, bloodied, but free.';}
+    else if(enc){outcome=(Math.random()<0.55)?'captured':'slain';}
+    else{outcome='defeat';}
+    if(outcome==='captured'&&!fate)fate=enc?'Ringed by steel with your men dead around you, you yield your sword. They know your name — you are worth more alive. You live now as a prisoner, awaiting ransom.':'Beaten and taken, you are dragged from the field in chains to await ransom. You live — for now.';
+    else if(outcome==='slain')fate=enc?'Encircled and alone, you sell your life dearly — but a spear finds the gap in your harness. Germx falls upon the field.':'The rout swallows you, and a blade takes you as you flee. Germx is dead.';
+    else if(!fate)fate='You hack your way clear of the ruin of your host — bloodied and beaten, but alive to fight another day.';
+  }else if(ma<=0&&mb<=0){outcome='ruin';}
+  else if(!youWin){outcome=ma>=mb?'win':'defeat';}
+  setPhaseInd('',false);
+  const t=document.getElementById('vTitle'),p=document.getElementById('vText');t.className='';
+  if(outcome==='win'){t.textContent='Victory';t.classList.add('win');
+    p.textContent=state.enemySurrendered?'The enemy yields the field — their banners cast down at your feet, their men your prisoners.':(state.brokeOut==='b'?'The enemy hacked a path clear and fled. The field — and their wounded — are yours.':'The enemy host is broken. The field — and its dead — are yours.');}
+  else if(outcome==='defeat'){t.textContent='Defeat';t.classList.add('lose');p.textContent=fate||'Your banners fall. What remains of your host scatters into the dark.';}
+  else if(outcome==='captured'){t.textContent='Captured';t.classList.add('lose');p.textContent=fate;}
+  else if(outcome==='slain'){t.textContent='Slain';t.classList.add('lose');p.textContent=fate;}
+  else{t.textContent='Pyrrhic Ruin';p.textContent='Both hosts lie shattered upon the ground. No banner holds the field.';}
+  document.getElementById('vWhy').innerHTML=buildWhy(outcome==='win',outcome);
+  document.getElementById('vFelA').textContent=state.fallen.a;document.getElementById('vFelB').textContent=state.fallen.b;document.getElementById('vFldA').textContent=state.fled.a;document.getElementById('vFldB').textContent=state.fled.b;document.getElementById('vCapA').textContent=state.captured.a;document.getElementById('vCapB').textContent=state.captured.b;
+  document.getElementById('beginBtn').textContent='⚔ Begin battle';
+  setTimeout(()=>document.getElementById('veil').classList.add('show'),550);
+}
+document.getElementById('beginBtn').onclick=beginBattle;
+document.getElementById('btnPause').onclick=pauseToggle;
+document.getElementById('btnNext').onclick=()=>{if(state.phase==='battle'){if(state.running)pauseToggle();stepBattle();}};
+document.getElementById('resetBtn').onclick=()=>{clearInterval(state.timer);state.running=false;if(state.snapshot)restore(state.snapshot);else state.phase='plan';document.getElementById('logpanel').classList.remove('show');document.getElementById('bctl').classList.remove('show');setPhaseInd('',false);document.getElementById('beginBtn').textContent='⚔ Begin battle';};
+document.getElementById('vPlan').onclick=()=>{if(state.snapshot)restore(state.snapshot);document.getElementById('logpanel').classList.remove('show');document.getElementById('bctl').classList.remove('show');setPhaseInd('',false);};
+document.getElementById('vRefight').onclick=()=>{if(state.snapshot){restore(state.snapshot);setTimeout(beginBattle,150);}};
+
+function snapshot(){return state.units.map(u=>({type:u.type,side:u.side,x:u.x,y:u.y,rot:u.rot,men:u.men,anchor:(u.id===state.anchorId),eanchor:(u.id===state.enemyAnchorId)}));}
+function restore(snap){
+  state.units.forEach(u=>u.node&&u.node.remove());state.units=[];state.sel=null;state.anchorId=null;state.enemyAnchorId=null;
+  state.fallen={a:0,b:0};state.reinforced={a:false,b:false};state.round=0;state.meleeRound=0;state.routed=null;state.decisionShown=false;state.surrendered=false;state.foughtOn=false;state.fled={a:0,b:0};state.captured={a:0,b:0};state.breakout={a:false,b:false};state.brokeOut=null;state.escapedYou=false;state.enemySurrendered=false;state.eDecided=false;state.firstContact=false;state.breached={a:false,b:false};state.phase='plan';state.subphase='skirmish';
+  snap.forEach(s=>{const u={id:state.nextId++,type:s.type,side:s.side,x:s.x,y:s.y,rot:s.rot,men:s.men,node:null};state.units.push(u);if(s.anchor)state.anchorId=u.id;if(s.eanchor)state.enemyAnchorId=u.id;renderUnit(u);});
+  if(state.anchorId){const au=state.units.find(u=>u.id===state.anchorId);if(au)renderUnit(au);}
+  if(state.enemyAnchorId){const eu=state.units.find(u=>u.id===state.enemyAnchorId);if(eu)renderUnit(eu);}
+  updateHUD();document.getElementById('veil').classList.remove('show');document.getElementById('beginBtn').textContent='⚔ Begin battle';
+}
+
+let hintT=null;
+function flashHint(msg){const h=document.querySelector('.hint');if(!h)return;const old=h.textContent;h.textContent=msg;h.style.color='var(--blood-br)';clearTimeout(hintT);hintT=setTimeout(()=>{h.textContent=old;h.style.color='';},1900);}
+
+/* ---------- init ---------- */
+baseLayer=el('g',{id:'base'},FIELD);
+terLayer=el('g',{id:'ter'},FIELD);
+unitsLayer=el('g',{id:'units'},FIELD);
+buildBaseTerrain();buildColorRow();paintLegend();setSide('a');
+makeDraggable(document.getElementById('selpanel'),document.getElementById('selHead'));
+makeDraggable(document.getElementById('logpanel'),document.getElementById('logHead'));
+(function seed(){
+  // enemy (top)
+  state.side='b';
+  let eLead=null;
+  state.tool='inf';[-1,1].forEach(i=>addUnit(W/2+i*46,H*0.26));
+  state.tool='kni';eLead=addUnit(W/2,H*0.26);
+  state.tool='levy';[-1,1].forEach(i=>addUnit(W/2+i*150,H*0.20));
+  state.tool='militia';addUnit(W/2,H*0.135);
+  state.tool='hcav';addUnit(W*0.30,H*0.30);
+  state.tool='lcav';addUnit(W*0.70,H*0.30);
+  state.tool='arc';addUnit(W*0.42,H*0.175);
+  state.tool='cro';addUnit(W*0.58,H*0.175);
+  if(eLead){state.enemyAnchorId=eLead.id;renderUnit(eLead);}
+  // your host (bottom) — mirror image
+  state.side='a';
+  let yLead=null;
+  state.tool='inf';[-1,1].forEach(i=>addUnit(W/2+i*46,H*0.74));
+  state.tool='kni';yLead=addUnit(W/2,H*0.74);
+  state.tool='levy';[-1,1].forEach(i=>addUnit(W/2+i*150,H*0.80));
+  state.tool='militia';addUnit(W/2,H*0.865);
+  state.tool='hcav';addUnit(W*0.30,H*0.70);
+  state.tool='lcav';addUnit(W*0.70,H*0.70);
+  state.tool='arc';addUnit(W*0.42,H*0.825);
+  state.tool='cro';addUnit(W*0.58,H*0.825);
+  if(yLead){state.anchorId=yLead.id;renderUnit(yLead);}
+  state.tool='inf';setSide('a');select(null);updateHUD();
+})();
+</script>
+</body>
+</html>
